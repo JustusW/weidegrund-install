@@ -80,7 +80,11 @@ foreach ($tool in @(
     }
 }
 
-if ((Quietly { gh auth status --hostname github.com }) -ne 0) {
+# THE ACTIVE ACCOUNT'S TOKEN, not `gh auth status`: that exits non-zero
+# when ANY account listed for the host is broken, and asked a machine
+# that was signed in to sign in again (tim, on a laptop with a second,
+# expired account, 2026-12-11).
+if ((Quietly { gh auth token --hostname github.com }) -ne 0) {
     Say "sign in  to GitHub (a browser opens)"
     & gh auth login --hostname github.com --git-protocol https --web
     if ($LASTEXITCODE -ne 0) { throw "signing in to GitHub did not finish" }
