@@ -99,6 +99,9 @@ else {
 # execution policy that allows it, and this one asks for that alone.
 $installer = Join-Path $Path "tools\install.ps1"
 & powershell -NoProfile -ExecutionPolicy Bypass -File $installer $what
+# What the installer put on the user's PATH (uv) is in the registry now;
+# this window - the user's own, under `irm | iex` - should see it too.
+Reload-Path
 # NO `exit`: run through `irm | iex` this script IS the user's session,
 # and an exit would close their window on whatever it just said.
 if ($LASTEXITCODE -ne 0) { throw "the Weidegrund installer exited $LASTEXITCODE" }
