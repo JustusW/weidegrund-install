@@ -35,6 +35,18 @@ function Have([string]$command) {
     [bool](Get-Command $command -ErrorAction SilentlyContinue)
 }
 
+# A native command whose FAILURE is an answer, run with its output
+# discarded. Windows PowerShell 5.1 - all a fresh machine has - turns a
+# redirected native stderr line into an error record, and under "Stop"
+# that ends the script instead of letting the exit code be read.
+function Quietly([scriptblock]$run) {
+    $keep = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { & $run *> $null }
+    finally { $ErrorActionPreference = $keep }
+    $LASTEXITCODE
+}
+
 function Reload-Path {
     $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
         [Environment]::GetEnvironmentVariable("Path", "User")
@@ -61,8 +73,7 @@ foreach ($tool in @(
     }
 }
 
-& gh auth status --hostname github.com *> $null
-if ($LASTEXITCODE -ne 0) {
+if ((Quietly { gh auth status --hostname github.com }) -ne 0) {
     Say "sign in  to GitHub (a browser opens)"
     & gh auth login --hostname github.com --git-protocol https --web
     if ($LASTEXITCODE -ne 0) { throw "signing in to GitHub did not finish" }
