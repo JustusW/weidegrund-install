@@ -61,11 +61,18 @@ foreach ($tool in @(
         @{ Command = "gh"; Package = "GitHub.cli" }
     )) {
     if (Have $tool.Command) { continue }
-    if (-not (Have "winget")) {
+    # By name, else where Windows keeps its alias: a shell that was not
+    # started interactively need not have WindowsApps on PATH.
+    $winget = (Get-Command winget -ErrorAction SilentlyContinue).Source
+    if (-not $winget) {
+        $alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\winget.exe"
+        if (Test-Path -LiteralPath $alias) { $winget = $alias }
+    }
+    if (-not $winget) {
         throw "$($tool.Command) is missing, and so is winget to install it - install 'App Installer' from the Microsoft Store, then run this again"
     }
     Say "install  $($tool.Package)"
-    winget install --id $tool.Package --exact --source winget `
+    & $winget install --id $tool.Package --exact --source winget `
         --accept-package-agreements --accept-source-agreements
     Reload-Path
     if (-not (Have $tool.Command)) {
